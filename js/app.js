@@ -224,23 +224,70 @@ const App = {
       return;
     }
 
+    // Map of divider id -> divider object, for fast lookup.
+    var dividerMap = {};
+    DB.dividers.forEach(function(divider) {
+      dividerMap[divider.id] = divider;
+    });
+
+    // Fallback: any book whose `divider` is null/undefined or doesn't match an
+    // existing divider is assigned to Antiguo Testamento (1) when id <= 46,
+    // or Nuevo Testamento (2) otherwise. This guarantees all 73 books render.
+    var resolveDivider = function(book) {
+      var id = book.divider;
+      if (id === null || id === undefined || !dividerMap[id]) {
+        id = (book.id <= 46) ? 1 : 2;
+      }
+      return dividerMap[id] || { id: id, name: 'Otros', color: '#757575' };
+    };
+
+    // Group books by their resolved divider, preserving the divider order
+    // defined in DB.dividers and the original book order within each group.
+    var grouped = {};
+    DB.books.forEach(function(book) {
+      var divider = resolveDivider(book);
+      if (!grouped[divider.id]) {
+        grouped[divider.id] = { divider: divider, books: [] };
+      }
+      grouped[divider.id].books.push(book);
+    });
+
     var html = '<div class="book-list">';
 
     DB.dividers.forEach(function(divider) {
-      var books = DB.getBooksByDivider(divider.id);
-      if (books.length === 0) return;
+      var entry = grouped[divider.id];
+      if (!entry || entry.books.length === 0) return;
 
       html += '<div class="divider-header" style="background-color: ' + self._escapeHtml(divider.color) + '">';
       html += self._escapeHtml(divider.name);
       html += '</div>';
 
-      books.forEach(function(book) {
+      entry.books.forEach(function(book) {
         html += '<div class="book-item" data-book="' + book.id + '">';
         html += '<span class="book-name">' + self._escapeHtml(book.name) + '</span>';
         html += '<span class="book-chapters">' + book.chapters + ' cap.</span>';
         html += '</div>';
       });
     });
+
+    // Render any remaining groups that did not match a configured divider,
+    // so no book is ever lost from the list.
+    DB.dividers.forEach(function(divider) {
+      delete grouped[divider.id];
+    });
+    for (var key in grouped) {
+      if (!grouped.hasOwnProperty(key)) continue;
+      var entry = grouped[key];
+      html += '<div class="divider-header" style="background-color: ' + self._escapeHtml(entry.divider.color) + '">';
+      html += self._escapeHtml(entry.divider.name);
+      html += '</div>';
+      entry.books.forEach(function(book) {
+        html += '<div class="book-item" data-book="' + book.id + '">';
+        html += '<span class="book-name">' + self._escapeHtml(book.name) + '</span>';
+        html += '<span class="book-chapters">' + book.chapters + ' cap.</span>';
+        html += '</div>';
+      });
+    }
 
     html += '</div>';
     document.getElementById('main-content').innerHTML = html;

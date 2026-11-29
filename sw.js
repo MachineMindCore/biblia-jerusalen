@@ -2,7 +2,7 @@
    Biblia de Jerusalén - Service Worker
    ============================================ */
 
-const CACHE_NAME = 'biblia-jerusalen-v2';
+const CACHE_NAME = 'biblia-jerusalen-v4';
 const CACHE_URLS = [
   './',
   'index.html',

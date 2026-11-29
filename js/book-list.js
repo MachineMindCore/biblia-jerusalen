@@ -33,9 +33,16 @@ const BookList = {
         dividerMap[divider.id] = { divider: divider, books: [] };
       }
 
+      // Fallback: if a book's divider is null/undefined or doesn't match an
+      // existing divider, assign it to Antiguo Testamento (1) when id <= 46,
+      // or Nuevo Testamento (2) otherwise. This keeps all 73 books visible.
       for (var book of books) {
-        if (book.divider && dividerMap[book.divider]) {
-          dividerMap[book.divider].books.push(book);
+        var dividerId = book.divider;
+        if (dividerId === null || dividerId === undefined || !dividerMap[dividerId]) {
+          dividerId = (book.id <= 46) ? 1 : 2;
+        }
+        if (dividerMap[dividerId]) {
+          dividerMap[dividerId].books.push(book);
         } else {
           orphanBooks.push(book);
         }
